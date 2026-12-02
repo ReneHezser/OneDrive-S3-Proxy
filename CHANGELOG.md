@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.11] - 2026-12-02
+
+### Changed
+
+- Update test dependencies: `coverlet.collector` to 10.1.1,
+  `Microsoft.AspNetCore.Mvc.Testing` to 10.0.15, and `Microsoft.NET.Test.Sdk` to 18.12.0.
+
 ## [0.1.10] - 2026-11-09
 
 ### Fixed
