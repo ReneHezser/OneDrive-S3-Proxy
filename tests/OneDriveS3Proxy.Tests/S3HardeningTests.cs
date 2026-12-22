@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -47,6 +48,28 @@ public sealed class S3HardeningTests : IClassFixture<LonghornProxyFactory>
         Assert.Equal(HttpStatusCode.Forbidden, bucketObject.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, bucket.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, put.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReadinessProbe_ReturnsGenericFailureWhenGraphFails()
+    {
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IOneDriveStore>();
+            services.AddSingleton<IOneDriveStore>(new InMemoryOneDriveStore
+            {
+                ReadinessFailure = new GraphStoreException(403, "Private upstream diagnostic")
+            });
+        }));
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var property = Assert.Single(body.RootElement.EnumerateObject());
+        Assert.Equal("status", property.Name);
+        Assert.Equal("not ready", property.Value.GetString());
     }
 
     [Theory]

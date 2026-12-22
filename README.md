@@ -102,6 +102,8 @@ SigV4 requests must sign the `host` header and every `x-amz-*` header they send 
 SigV4 header-signed requests must be within 15 minutes of the server clock; presigned URLs
 are accepted from 15 minutes before their signing time until they expire. The
 `/health/live` and `/health/ready` GET probes are the only unauthenticated paths.
+If Microsoft Graph returns an error during a readiness check, the probe returns
+HTTP 503 without exposing upstream diagnostics.
 The proxy refuses to start when the Entra, OneDrive, or S3 settings (including the
 access and secret keys) are missing.
 
@@ -212,9 +214,9 @@ separate state folder remain hashed; object payloads do not.
 
 ## Build and run
 
-The application and tests target .NET 10. Install the .NET 10 SDK for local builds.
-CI and the Docker build use the .NET 10 SDK, and the container uses the ASP.NET
-Core 10 runtime. Keep their major versions aligned with the target framework.
+The application and tests target .NET 11. Install the .NET 11 SDK for local builds.
+CI and the Docker build use the .NET 11 SDK, and the container uses the ASP.NET
+Core 11 runtime. Keep their major versions aligned with the target framework.
 
 ```powershell
 dotnet test .\OneDriveS3Proxy.sln --configuration Release
@@ -408,6 +410,11 @@ Create a credential secret in `longhorn-system` using
 `k8s/longhorn-backup-target-secret.example.yaml` as a reference. Its access and secret
 keys must match the proxy configuration. Change the service DNS name if the proxy is
 deployed outside the `default` namespace.
+
+The example's `AWS_ENDPOINTS` uses plain HTTP, so backup contents are not encrypted
+in transit. For production, point Longhorn at a trusted HTTPS endpoint or enforce
+service mesh mTLS on the Longhorn-to-proxy path. TLS on an external ingress does
+not protect requests sent directly to the ClusterIP Service.
 
 Configure the Longhorn backup target with:
 

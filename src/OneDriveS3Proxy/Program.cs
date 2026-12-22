@@ -65,7 +65,16 @@ app.MapGet("/health/ready", async (IOneDriveStore store, HttpContext context) =>
 {
     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
     timeout.CancelAfter(TimeSpan.FromSeconds(5));
-    await store.CheckReadyAsync(timeout.Token);
+    try
+    {
+        await store.CheckReadyAsync(timeout.Token);
+    }
+    catch (GraphStoreException exception)
+    {
+        app.Logger.LogWarning("Readiness check failed with Graph status {StatusCode}.", exception.StatusCode);
+        return Results.Json(new { status = "not ready" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
     return Results.Ok(new { status = "ready" });
 });
 
