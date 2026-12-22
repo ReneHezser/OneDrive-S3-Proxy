@@ -6,31 +6,27 @@ on:
       - main
     paths-ignore:
       - ".github/**"
+      - README.md
   pull_request:
     types: [opened, synchronize, reopened]
     paths-ignore:
       - ".github/**"
-  pull_request_target:
-    branches: [main]
-    types: [closed]
-    paths-ignore:
-      - ".github/**"
+      - README.md
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  SOURCE_SHA: ${{ github.event.pull_request.merged == true && github.event.pull_request.merge_commit_sha || github.sha }}
+  SOURCE_SHA: ${{ github.sha }}
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'pull_request_target' }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
     name: Test
-    if: ${{ github.event_name != 'pull_request_target' || github.event.pull_request.merged == true }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -73,7 +69,7 @@ jobs:
       - name: Determine publishing policy
         id: publish-policy
         env:
-          SHOULD_PUBLISH: ${{ (github.event_name == 'pull_request_target' && github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+          SHOULD_PUBLISH: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
         run: echo "publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
 
       - name: Read image version from changelog
@@ -107,7 +103,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build image and publish for a merged PR or manual main run
+      - name: Build image and publish on main
         id: build
         uses: docker/build-push-action@v7
         with:
