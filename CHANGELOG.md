@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.12] - 2026-12-22
+
+### Security
+
+- Return a generic HTTP 503 when Microsoft Graph fails during an anonymous
+  readiness check. Log the upstream status code without exposing Graph response
+  details in the probe response or warning log.
+- Document that the Longhorn example uses unencrypted HTTP and recommend HTTPS
+  or service mesh mTLS for production backup traffic.
+
 ## [0.1.11] - 2026-12-02
 
 ### Changed

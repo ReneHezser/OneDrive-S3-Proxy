@@ -104,6 +104,8 @@ public sealed class LonghornProxyFactory : WebApplicationFactory<Program>
 
 internal sealed class InMemoryOneDriveStore : IOneDriveStore
 {
+    public GraphStoreException? ReadinessFailure { get; init; }
+
     private readonly ConcurrentDictionary<string, byte> _buckets = new(StringComparer.Ordinal)
     {
         ["longhorn"] = 0
@@ -307,7 +309,8 @@ internal sealed class InMemoryOneDriveStore : IOneDriveStore
         return Task.CompletedTask;
     }
 
-    public Task CheckReadyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task CheckReadyAsync(CancellationToken cancellationToken) =>
+        ReadinessFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
 
     private byte[] Get(string bucket, string key) =>
         _objects.TryGetValue((bucket, key), out var value)
