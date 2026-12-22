@@ -238,14 +238,14 @@ S3 values configured on the proxy. Use TLS at the ingress or load balancer in pr
 ## CI, dependency updates, and container images
 
 [GitHub Actions](.github/workflows/ci.yml) restores dependencies and runs the Release
-test suite on pushes to `main` and on pull requests, including when a PR is merged.
-Closing a PR without merging skips the jobs. Changes that only touch files under
-`.github/` (workflows, Dependabot configuration) do not trigger it; a change that also
-touches any other file does. The Docker image is built only after tests pass. Pull
-request updates (including Dependabot and fork PRs), direct pushes, and manual
-runs on branches other than `main` build without logging in or publishing. If you require the `Test` and `Build and publish
-image` checks in branch protection, a PR that only changes `.github/` files will wait
-on checks that never run, so temporarily adjust the rule or merge it as an admin.
+test suite on pushes to `main` (including PR merges) and on pull request updates.
+Closing a PR without merging does not trigger a run. Changes limited to `.github/`
+files and `README.md` do not trigger CI; a change that also touches any other file does.
+The Docker image is built only after tests pass. Pull request updates (including
+Dependabot and fork PRs) and manual runs on branches other than `main` build without
+logging in or publishing. If branch protection requires the `Test` and `Build and
+publish image` checks, a PR that changes only ignored files will wait on checks that
+never run, so temporarily adjust the rule or merge it as an admin.
 
 Manual execution is enabled for any branch through `workflow_dispatch`. In GitHub,
 open **Actions > CI > Run workflow**, select the desired branch in **Use workflow
@@ -262,24 +262,19 @@ changelog version. For example, `gh workflow run ci.yml --ref main` publishes
 `0.1.3` when that is the latest release heading. Manual runs on other branches
 run the tests and Docker build without publishing an image.
 
-Images are published when a pull request is **merged into `main`** or CI is
-**run manually on `main`**. PR merges use the merge commit for checkout, image
-revision, and SHA tag; manual runs use the selected `main` commit. Direct pushes
-to `main`, open PR updates, and unmerged PR closures never publish.
+Images are published on eligible **pushes to `main`** or when CI is **run manually
+on `main`**. Checkout, image revision, and SHA tags use the triggering `main`
+commit. Direct pushes to `main` can also publish, so protect `main` and require PR
+reviews if only reviewed changes should reach GHCR.
 Publishing uses the workflow's `GITHUB_TOKEN` for GitHub Container Registry (GHCR);
 no registry password secret is required. The image
 name is `ghcr.io/<owner>/<repository>`, converted to lowercase, with these tags:
 
 - `0.1.3`: the first released version heading in [CHANGELOG.md](CHANGELOG.md).
-- `latest`: the most recent successful merged-PR or manual `main` publish.
+- `latest`: the most recent successful publish from `main`.
 - `sha-<full-commit-sha>`: a commit-specific tag for traceability.
 - `run-<run-id>-<attempt>`: a unique tag that retains the published index when a
   version or commit is published again.
-
-Merge publishing uses `pull_request_target` only for closed PRs targeting `main`,
-and its jobs require the PR to be merged before checking out the merge commit.
-This permits publishing merged fork PRs without granting open PR builds registry
-write access. Open PR updates continue to use the unprivileged `pull_request` event.
 
 These tags reference a multi-architecture manifest covering `linux/amd64` and `linux/arm64`, so
 the same tag works on x64 and ARM64 (for example Raspberry Pi or Graviton/Ampere) nodes.
@@ -309,7 +304,7 @@ To change the version tag, add a new release heading and its release notes befor
 merging to `main`. For example, `## [0.2.0] - 2026-11-01` produces
 `ghcr.io/<owner>/<repository>:0.2.0`.
 
-Version and `latest` tags move on each merged-PR or manual `main` publish, even if the changelog
+Version and `latest` tags move on each publish from `main`, even if the changelog
 version has not changed. Use an image digest for immutable deployments; the SHA tag
 identifies the source commit but can also be overwritten by a workflow rerun.
 This workflow does not create Git tags or GitHub Releases. If release-only images
@@ -321,7 +316,7 @@ workflow to write packages. GHCR packages may initially be private; adjust the
 package visibility for public pulls, or configure a Kubernetes image-pull secret
 for private images.
 
-Package versions are not deleted automatically. Older merged-PR builds and
+Package versions are not deleted automatically. Older builds and
 multi-architecture components remain in GHCR unless removed manually.
 
 [Dependabot](.github/dependabot.yml) checks NuGet packages in the solution, Docker
