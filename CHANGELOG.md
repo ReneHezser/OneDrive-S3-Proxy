@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [0.1.12] - 2026-12-22
 
+### Changed
+
+- Retarget the proxy and tests to .NET 11 and use .NET 11 in CI and container images.
+
 ### Security
 
 - Return a generic HTTP 503 when Microsoft Graph fails during an anonymous

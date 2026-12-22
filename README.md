@@ -214,9 +214,9 @@ separate state folder remain hashed; object payloads do not.
 
 ## Build and run
 
-The application and tests target .NET 10. Install the .NET 10 SDK for local builds.
-CI and the Docker build use the .NET 10 SDK, and the container uses the ASP.NET
-Core 10 runtime. Keep their major versions aligned with the target framework.
+The application and tests target .NET 11. Install the .NET 11 SDK for local builds.
+CI and the Docker build use the .NET 11 SDK, and the container uses the ASP.NET
+Core 11 runtime. Keep their major versions aligned with the target framework.
 
 ```powershell
 dotnet test .\OneDriveS3Proxy.sln --configuration Release
